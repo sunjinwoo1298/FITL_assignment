@@ -39,7 +39,7 @@ Return a single JSON object with these exact keys:
 
 Decision rules:
 - R1 (`solvable_by_ai.value`): false ONLY for non-support requests (training, workshops, new feature/dashboard builds, hardware/licensing quotes). True for all genuine support problems, EVEN IF no KB source has the answer.
-- R2 (`clarity`): is_clear=false ONLY if the ticket is too vague to act on OR the user explicitly states they lack required details (e.g. "no sample", "don't have the file/status", "don't know which list", "still deciding"). If the ticket describes a concrete symptom, error code, or clear request, set is_clear=true (even if no KB fix exists). When is_clear=false, list missing_information and provide a non-null suggested_rewrite.
+- R2 (`clarity`): is_clear=false if the ticket is too vague to act on OR the user states they lack required details (e.g. "no sample", "don't have the file/status", "don't know which list", "still deciding"). If the ticket describes a concrete symptom, error code, or clear request without missing prerequisites, set is_clear=true (even if no KB fix exists). When is_clear=false, list missing_information and provide a non-null suggested_rewrite.
 - R4 (`requires_technical_team`): true if fixing requires a developer (hotfix, DB lock, service/worker restart, PDF renderer bug, duplicate save bug). False if client/support/functional can resolve via UI, settings, permissions, or process.
 - R6 (`module`): classify from content + sources; do NOT blindly trust portal_module.
 - R3 & R7: Always cite every retrieved SOURCE_ID (ticket or MOD-*) that supports your answer. If `solvable_by_ai.value` is false, set `solution` to null. If `solvable_by_ai.value` is true but NO provided source answers the issue, set `has_kb_answer=false`, `citations=[]`, and write a clear honest `solution` stating no documented fix exists and what evidence to gather for functional/support."""
@@ -233,6 +233,16 @@ class TicketPipeline:
             clarity = parsed.get("clarity") or {}
             is_clear = bool(clarity.get("is_clear", True))
             missing_info = [str(x) for x in (clarity.get("missing_information") or [])]
+            # Hybrid deterministic clarity check for explicit missing-prerequisite phrases
+            desc_l = f"{guarded['subject']} {guarded['description']}".lower()
+            explicit_missing = any(
+                phrase in desc_l
+                for phrase in ("no sample", "don't have", "do not have", "don't know which", "still deciding")
+            )
+            if explicit_missing:
+                is_clear = False
+                if not missing_info:
+                    missing_info = ["missing sample, file, or run details mentioned in ticket"]
             suggested_rewrite = clarity.get("suggested_rewrite")
             if not is_clear and not suggested_rewrite:
                 suggested_rewrite = f"Please provide {', '.join(missing_info) or 'more details'} for: {guarded['subject']}"

@@ -5,9 +5,9 @@
   "n_tickets": 20,
   "metrics": {
     "solvability_accuracy": 1.0,
-    "clarity_f1": 0.9091,
-    "technical_routing_f1": 0.8889,
+    "clarity_f1": 1.0,
+    "technical_routing_f1": 0.4,
     "citation_hit_rate": 0.8,
-    "avg_cost_usd_per_ticket": 0.0
+    "avg_cost_usd_per_ticket": 0.0005
   }
 }

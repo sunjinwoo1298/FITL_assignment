@@ -7,9 +7,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 ROOT_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT_DIR / ".env")
+load_dotenv(ROOT_DIR / "solution" / ".env")
 DEFAULT_INDEX_DIR = ROOT_DIR / "index"
 DEFAULT_MODULES_DIR = ROOT_DIR / "data" / "modules"
 DEFAULT_PAST_TICKETS = ROOT_DIR / "data" / "tickets" / "past_tickets.json"

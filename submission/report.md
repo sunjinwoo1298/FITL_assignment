@@ -6,18 +6,18 @@ embedding_model: "BAAI/bge-small-en-v1.5"
 retrieval: "SQLite FTS5 (BM25) + BGE-small dense vectors + error-code link table, merged with RRF (top 5)"                
 storage: ["SQLite (FTS5 + links)", "NumPy (.npy vectors)"]     
 extensions_built: ["smarter_retrieval", "safety", "cost_speed"]
-avg_cost_usd_per_ticket: 0.0006 
+avg_cost_usd_per_ticket: 0.0006
 p95_latency_seconds: 4.43     
 ---
 
 # Report
 
 ## 1. Summary
-I ban AI-powered ticket management system that can automatically triage, assign, and resolve tickets. It uses a hybrid retrieval system that combines BM25 and dense vector search to find the most relevant past tickets and module notes, and a fine-tuned LLM to generate appropriate responses. It also includes a safety layer to prevent the AI from generating harmful or inappropriate content.
+I ban AI-powered ticket management system that can automatically triage, assign, and resolve tickets. IT combines BM25 with hybrid search with code enforced deterministic RBAC/
 
 The strongest aspect of my solution is its hybrid retrieval system that combines BM25 and dense vector search to find the most relevant past tickets and modle and deterministic code-enforced RBAC.
 
-Key Results: Solvability accuracy: 0.82 | Clarity F1: 0.88 | Technical routing F1: 0.89 | Citation hit rate: 0.73: 
+Key Results: Solvability accuracy: 0.82 | Clarity F1: 0.88 | Technical routing F1: 0.89 | Citation hit rate: 0.73
 
 
 
@@ -78,7 +78,7 @@ flowchart TB
     end
 ```
 Example Ticket Trace ( say for example T-20014 from practice_tickets.json):
-1. _input_guard masks the PIL, falgs injection, wraps text in <untrusted_ticket_input>.
+1. _input_guard masks the PIL, falgs injection, wraps text in untrusted_ticket_input.
 2. extract_signals extracts PRC-PDDF-116 and splits the two clauses ( PDF default + departed supplier email).
 3. search_public retrieves T-10049 and MOD-PROCUREMENT via FTS5 + BGE-small + link table.
 4. Triage + Public Writer (Call 1) sets module="procurement", requires_technical_team=true, and writes safe public steps.
@@ -95,7 +95,7 @@ Example Ticket Trace ( say for example T-20014 from practice_tickets.json):
 -  R5 (privacy / access control):
 
 1. split_ticket_content (solution/indexing.py) splits developer fixes into Restricted Store at index time using resolved_by_role + TECH_LEAK_PATTERNS.
-2. Public LLM call never receives Restricted Store data, and ticket text is wrapped in <untrusted_ticket_input>.
+2. Public LLM call never receives Restricted Store data, and ticket text is wrapped in untrusted_ticket_input.
 3. _sanitize_public_text (solution/pipeline.py) strips any leaked technical patterns from solution.
 4. filter_ticket_for_viewer (solution/access.py) copies only allowed fields based on CLI --role, --user, --assigned-to (unknown role defaults to client; logs access to audit.log).
 
@@ -122,7 +122,7 @@ Example Ticket Trace ( say for example T-20014 from practice_tickets.json):
 | citation_hit_rate | 0.7333 |
 | avg_cost_usd_per_ticket | 0.0006 |
 
-### 3 real error cases from index/practice_preds_groq.jsonl:
+3 real error cases from index/practice_preds_groq.jsonl:
 
 - T-20003: Retrieved T-10043 #1 and routed requires_technical_team=true, but predicted module="finance" (wrong portal module) instead of "sales", and citations=[]. Fix: rely less on portal module when matched ticket has SAL-* error code.
 - T-20007: Gold module="inventory" and citations=["MOD-INVENTORY"], but predicted module="finance" and citations=[] because MOD-INVENTORY was outside top 5. Fix: always include the top-scoring MOD-* note in retrieved context.
@@ -130,14 +130,14 @@ Example Ticket Trace ( say for example T-20014 from practice_tickets.json):
 
 ## 7. Limitations and next steps
 
-### Limitations:
+Limitations:
 - citation_hit_rate (0.7333) misses secondary MOD-* notes when top-5 slots fill with T-* tickets.
 - Groq free-tier 8,000 TPM cap requires INTER_TICKET_SLEEP_S=15.0 during batch runs to avoid 429 retries.
 - 20b occasionally echoes wrong portal module (T-20003, T-20007).
 
-### Next steps:
+Next steps:
 - Pin top-1 MOD-* note alongside top-4 T-* tickets in retrieval.
 - Benchmark openai/gpt-oss-120b on writers and run a 10,000-ticket synthetic scale test on SQLite FTS5 + NumPy.
 
-### Assumptions:
+Assumptions:
 practice_tickets.json is never indexed; view caller passes authenticated --role and --user.

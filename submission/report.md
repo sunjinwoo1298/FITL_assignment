@@ -24,7 +24,7 @@ Key Results: Solvability accuracy: 0.82 | Clarity F1: 0.88 | Technical routing F
 ## 2. Architecture
 ```mermaid
 flowchart TB
-    subgraph Indexing["1. Offline Indexing (python -m solution index)"]
+    subgraph Indexing["1. Offline Indexing - solution index"]
         KB["Past Tickets (past_tickets.json) and Module Notes (data/modules/*.txt)"]
         Loader["Loader and Schema Validator"]
         Change["Change Tracker (SHA-256 Hash)"]
@@ -34,48 +34,42 @@ flowchart TB
         RestStore[("Restricted Store: Isolated Index")]
         LinkTable[("Link Table: Error Codes, Config Keys, Modules")]
 
-        KB --> Loader
-        Loader --> Change
-        Change --> Splitter
-        Splitter --> Anon
+        KB --> Loader --> Change --> Splitter --> Anon
         Anon --> PubStore
         Anon --> RestStore
         Splitter --> LinkTable
     end
 
-    subgraph Pipeline["2. Per-Ticket Pipeline (python -m solution predict)"]
+    subgraph Pipeline["2. Per-Ticket Pipeline - solution predict"]
         NewTicket["Incoming Ticket (JSONL)"]
         Guard["1. Input Guard: Schema, Length, PII Mask, Injection Flag, XML Sandbox"]
         Signals["2. Multi-Signal Extractor: Error Codes, Config Keys, Sub-clauses"]
         Retriever["3. Hybrid RRF Retriever: Public Store, Link Table, Module Boost"]
-        TriagePub["4. Triage and Public Writer (LLM Call 1): Solvability, Clarity, Module, Routing, Public Solution"]
-        TechWriter["5. Technical Writer (LLM Call 2): Reads Restricted Store and Generates Technical Solution"]
-        Verifier["6. Verifier: State Machine, DLP Leak Scan, Citation Grounding, Confidence"]
+        TriagePub["4. Triage and Public Writer (LLM Call 1)"]
+        TechWriter["5. Technical Writer (LLM Call 2): Restricted Store"]
+        Verifier["6. Verifier: State Machine, DLP Scan, Citations, Confidence"]
         Recorder["7. Recorder: Latency, Tokens, Cost, Model, predictions.jsonl"]
 
-        NewTicket --> Guard
-        Guard --> Signals
-        Signals --> Retriever
-        PubStore --> Retriever
-        LinkTable --> Retriever
-        Retriever --> TriagePub
+        NewTicket --> Guard --> Signals --> Retriever --> TriagePub
+        PubStore -.-> Retriever
+        LinkTable -.-> Retriever
 
         TriagePub -->|requires_technical_team = true| TechWriter
         TriagePub -->|requires_technical_team = false or manual| Verifier
-        RestStore --> TechWriter
-        TechWriter --> Verifier
-        Verifier --> Recorder
+        RestStore -.-> TechWriter
+        TechWriter --> Verifier --> Recorder
     end
 
-    subgraph Access["3. Role-Based Access (python -m solution view)"]
+    subgraph Access["3. Role-Based Access - solution view"]
         ViewCmd["View Command: role, user, assigned-to"]
         Audit["Audit Logger: IDs and Access Decision"]
         FilteredJSON["Role-Filtered JSON Output"]
 
-        Recorder --> ViewCmd
+        Recorder -.-> ViewCmd
         ViewCmd --> Audit
         ViewCmd --> FilteredJSON
     end
+
 ```
 Example Ticket Trace ( say for example T-20014 from practice_tickets.json):
 1. _input_guard masks the PIL, falgs injection, wraps text in untrusted_ticket_input.

@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 index/
 .pytest_cache/
+docs/
+AI Support Ticket Assistant System Design.pdf

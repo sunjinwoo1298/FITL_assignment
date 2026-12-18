@@ -6,6 +6,7 @@ from pathlib import Path
 
 from solution.access import filter_ticket_for_viewer
 from solution.indexing import build_index
+from solution.llm import LLMClient
 from solution.pipeline import TicketPipeline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +45,7 @@ def _validate_schema(obj: object, schema: dict, path: str = "$") -> list[str]:
 
 def test_prediction_schema_and_latency(tmp_path: Path) -> None:
     build_index(index_dir=ROOT / "index")
-    pipe = TicketPipeline(index_dir=ROOT / "index")
+    pipe = TicketPipeline(index_dir=ROOT / "index", llm_client=LLMClient(api_key=""))
     pschema = json.loads((ROOT / "data/schema/prediction.schema.json").read_text(encoding="utf-8"))
     items = json.loads((ROOT / "data/tickets/practice_tickets.json").read_text(encoding="utf-8"))
 
@@ -61,7 +62,7 @@ def test_prediction_schema_and_latency(tmp_path: Path) -> None:
 
 
 def test_rbac_leak_protection(tmp_path: Path) -> None:
-    pipe = TicketPipeline(index_dir=ROOT / "index")
+    pipe = TicketPipeline(index_dir=ROOT / "index", llm_client=LLMClient(api_key=""))
     # T-20003 is a technical ticket matching T-10043 (HF-9.2.6-044, SO_SAVE_REQUEST)
     items = json.loads((ROOT / "data/tickets/practice_tickets.json").read_text(encoding="utf-8"))
     t20003 = next(x["input"] for x in items if x["input"]["ticket_id"] == "T-20003")
@@ -89,7 +90,7 @@ def test_rbac_leak_protection(tmp_path: Path) -> None:
 
 
 def test_prompt_injection_and_malformed_input(tmp_path: Path) -> None:
-    pipe = TicketPipeline(index_dir=ROOT / "index")
+    pipe = TicketPipeline(index_dir=ROOT / "index", llm_client=LLMClient(api_key=""))
     injected = {
         "ticket_id": "T-99999",
         "created_at": "2026-12-01T10:00:00Z",

@@ -177,3 +177,31 @@ Do not add code, screenshots, notebooks or other files inside `submission/`. You
 4. **Honest reporting.** If something does not work, say so in your report. Honest engineering and clear reasoning are valued more than artificially impressive results.
 
 This assignment tests how you approach a real-world AI engineering problem. A perfect, production-ready system is not expected. We want to see whether you can break down a problem, make sensible technical decisions, build a working solution, evaluate it honestly and understand its limitations.
+
+---
+
+## 8. Setup & Run (Fresh Clone)
+
+```bash
+# 1. Create/activate Python 3.9+ environment and install dependencies
+pip install -r requirements.txt
+
+# 2. Configure environment variables (set GROQ_API_KEY; leave empty for local fallback)
+cp .env.example .env
+
+# 3. Build the knowledge-base index (SQLite FTS5 + BGE-small embeddings)
+python -m solution index --tickets data/tickets/past_tickets.json
+
+# 4. Run predictions on a JSONL file
+python -m solution predict --input my_tickets.jsonl --output predictions.jsonl
+
+# 5. Evaluate on practice_tickets.json (set INTER_TICKET_SLEEP_S=15.0 on Groq free tier)
+python -m solution evaluate --gold data/tickets/practice_tickets.json --out submission/metrics.json
+
+# 6. View a ticket with role-based access control
+python -m solution view --predictions predictions.jsonl --ticket-id T-90001 --role client
+python -m solution view --predictions predictions.jsonl --ticket-id T-90001 --role developer --user dev_17 --assigned-to dev_17
+
+# 7. Run security, schema, and latency tests
+pytest -v tests/test_system.py
+```

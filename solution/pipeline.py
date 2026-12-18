@@ -254,6 +254,12 @@ class TicketPipeline:
                 mod = "other"
 
             req_tech = bool(parsed.get("requires_technical_team", False)) if solv_val else False
+            if solv_val and not req_tech and pub_results:
+                top_r = pub_results[0]
+                if top_r.get("resolved_by_role") == "developer" and (
+                    top_r.get("matched_links") or top_r.get("score", 0.0) >= 0.85
+                ):
+                    req_tech = True
             has_kb_answer = bool(parsed.get("has_kb_answer", True))
 
             # Conditional LLM Call 2: Technical Writer (reads ONLY Restricted Store)
